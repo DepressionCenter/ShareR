@@ -8303,6 +8303,8 @@ function updateSelectedEntry() {
     if (match) chosen = match.path;
   }
   if (!chosen && scripts.length === 1) chosen = scripts[0].path;
+  // Gutter markers belong to the last script run, even when two scripts have identical text.
+  if (App.selectedEntryPath !== chosen) clearSourceViewerOutputMarkers();
   App.selectedEntryPath = chosen;
   renderScriptPicker(scripts, chosen);
   renderStagedFiles();
