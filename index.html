@@ -4793,7 +4793,10 @@ function plotBitmapToPngBlob(bitmap) {
   canvas.width = bitmap.width;
   canvas.height = bitmap.height;
   canvas.getContext("2d").drawImage(bitmap, 0, 0);
-  return new Promise((resolve) => canvas.toBlob(resolve, "image/png"));
+  return new Promise((resolve, reject) => canvas.toBlob((blob) => {
+    if (blob) resolve(blob);
+    else reject(new Error("The browser could not encode the plot as PNG."));
+  }, "image/png"));
 }
 
 function downloadBlob(blob, filename) {
@@ -5099,10 +5102,8 @@ function createPlotDownloadButton(bitmap, label, plotIdx) {
   btn.innerHTML = DOWNLOAD_ICON_SVG;
   btn.setAttribute("aria-label", "Download this plot as a PNG image");
   btn.title = "Download PNG";
-  btn.addEventListener("click", async () => {
-    const blob = await plotBitmapToPngBlob(bitmap);
-    downloadBlob(blob, "plot-" + slugifyForElementId(label) + "-" + plotIdx + ".png");
-  });
+  const filename = "plot-" + slugifyForElementId(label) + "-" + plotIdx + ".png";
+  btn.addEventListener("click", () => handleDownloadClick(btn, () => plotBitmapToPngBlob(bitmap), filename));
   return btn;
 }
 
@@ -5154,8 +5155,8 @@ function showDownloadError(detail, error) {
   showErrorModal("ShareR could not create the download. View the execution log for details.", "Download Failed");
 }
 
-/* Disable only the table button whose export is being built. */
-async function handleTableDownloadClick(btn, buildBlob, filename) {
+/* Disable only the button whose export is being built. */
+async function handleDownloadClick(btn, buildBlob, filename) {
   btn.disabled = true;
   try {
     downloadBlob(await buildBlob(), filename);
@@ -5177,7 +5178,7 @@ function createTableDownloadButton(iconSvg, formatLabel, buildBlob, filename) {
   btn.innerHTML = iconSvg;
   btn.setAttribute("aria-label", "Download this table as " + formatLabel);
   btn.title = "Download as " + formatLabel;
-  btn.addEventListener("click", () => handleTableDownloadClick(btn, buildBlob, filename));
+  btn.addEventListener("click", () => handleDownloadClick(btn, buildBlob, filename));
   return btn;
 }
 
